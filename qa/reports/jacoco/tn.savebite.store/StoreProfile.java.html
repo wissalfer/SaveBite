@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="fr"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>StoreProfile.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">SaveBite API</a> &gt; <a href="index.source.html" class="el_package">tn.savebite.store</a> &gt; <span class="el_source">StoreProfile.java</span></div><h1>StoreProfile.java</h1><pre class="source lang-java linenums">package tn.savebite.store;
+
+import jakarta.persistence.*;
+import java.time.Instant;
+import tn.savebite.user.UserAccount;
+
+@Entity
+@Table(name = &quot;store_profiles&quot;, uniqueConstraints = @UniqueConstraint(columnNames = &quot;owner_id&quot;))
+<span class="fc" id="L9">public class StoreProfile {</span>
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+    @OneToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = &quot;owner_id&quot;, nullable = false, unique = true)
+    private UserAccount owner;
+    @Column(name = &quot;business_name&quot;, nullable = false, length = 150)
+    private String businessName;
+    @Column(nullable = false, length = 100)
+    private String city;
+    @Column(length = 240)
+    private String address;
+<span class="fc" id="L22">    @Column(nullable = false, updatable = false)</span>
+<span class="fc" id="L23">    private Instant createdAt = Instant.now();</span>
+<span class="fc" id="L24">    @Column(nullable = false)</span>
+<span class="fc" id="L25">    private Instant updatedAt = Instant.now();</span>
+
+    @PreUpdate
+    void updateTimestamp() {
+<span class="fc" id="L29">        updatedAt = Instant.now();</span>
+<span class="fc" id="L30">    }</span>
+
+<span class="fc" id="L32">    public Long getId() { return id; }</span>
+<span class="fc" id="L33">    public UserAccount getOwner() { return owner; }</span>
+<span class="fc" id="L34">    public void setOwner(UserAccount owner) { this.owner = owner; }</span>
+<span class="fc" id="L35">    public String getBusinessName() { return businessName; }</span>
+<span class="fc" id="L36">    public void setBusinessName(String businessName) { this.businessName = businessName; }</span>
+<span class="fc" id="L37">    public String getCity() { return city; }</span>
+<span class="fc" id="L38">    public void setCity(String city) { this.city = city; }</span>
+<span class="fc" id="L39">    public String getAddress() { return address; }</span>
+<span class="fc" id="L40">    public void setAddress(String address) { this.address = address; }</span>
+<span class="fc" id="L41">    public Instant getCreatedAt() { return createdAt; }</span>
+<span class="fc" id="L42">    public Instant getUpdatedAt() { return updatedAt; }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

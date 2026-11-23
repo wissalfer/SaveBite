@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="fr"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>Basket.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">SaveBite API</a> &gt; <a href="index.source.html" class="el_package">tn.savebite.basket</a> &gt; <span class="el_source">Basket.java</span></div><h1>Basket.java</h1><pre class="source lang-java linenums">package tn.savebite.basket;
+
+import jakarta.persistence.*;
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+import tn.savebite.user.UserAccount;
+
+@Entity
+@Table(name = &quot;baskets&quot;)
+<span class="fc" id="L10">public class Basket {</span>
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = &quot;merchant_id&quot;, nullable = false)
+    private UserAccount merchant;
+    @Column(nullable = false, length = 120)
+    private String title;
+    @Column(nullable = false, length = 500)
+    private String description;
+    @Column(nullable = false, length = 80)
+    private String category;
+    @Column(nullable = false)
+    private int quantity;
+    @Column(nullable = false)
+    private int reservedQuantity;
+    @Column(nullable = false, precision = 10, scale = 2)
+    private BigDecimal originalPrice;
+    @Column(nullable = false, precision = 10, scale = 2)
+    private BigDecimal price;
+    @Column(nullable = false)
+    private LocalDateTime pickupStart;
+    @Column(nullable = false)
+    private LocalDateTime pickupEnd;
+<span class="fc" id="L35">    @Column(nullable = false, updatable = false)</span>
+<span class="fc" id="L36">    private LocalDateTime createdAt = LocalDateTime.now();</span>
+
+<span class="fc" id="L38">    public Long getId() { return id; }</span>
+<span class="fc" id="L39">    public UserAccount getMerchant() { return merchant; }</span>
+<span class="fc" id="L40">    public void setMerchant(UserAccount merchant) { this.merchant = merchant; }</span>
+<span class="fc" id="L41">    public String getTitle() { return title; }</span>
+<span class="fc" id="L42">    public void setTitle(String title) { this.title = title; }</span>
+<span class="fc" id="L43">    public String getDescription() { return description; }</span>
+<span class="fc" id="L44">    public void setDescription(String description) { this.description = description; }</span>
+<span class="fc" id="L45">    public String getCategory() { return category; }</span>
+<span class="fc" id="L46">    public void setCategory(String category) { this.category = category; }</span>
+<span class="fc" id="L47">    public int getQuantity() { return quantity; }</span>
+<span class="fc" id="L48">    public void setQuantity(int quantity) { this.quantity = quantity; }</span>
+<span class="fc" id="L49">    public int getReservedQuantity() { return reservedQuantity; }</span>
+<span class="fc" id="L50">    public void setReservedQuantity(int reservedQuantity) { this.reservedQuantity = reservedQuantity; }</span>
+<span class="fc" id="L51">    public BigDecimal getOriginalPrice() { return originalPrice; }</span>
+<span class="fc" id="L52">    public void setOriginalPrice(BigDecimal originalPrice) { this.originalPrice = originalPrice; }</span>
+<span class="fc" id="L53">    public BigDecimal getPrice() { return price; }</span>
+<span class="fc" id="L54">    public void setPrice(BigDecimal price) { this.price = price; }</span>
+<span class="fc" id="L55">    public LocalDateTime getPickupStart() { return pickupStart; }</span>
+<span class="fc" id="L56">    public void setPickupStart(LocalDateTime pickupStart) { this.pickupStart = pickupStart; }</span>
+<span class="fc" id="L57">    public LocalDateTime getPickupEnd() { return pickupEnd; }</span>
+<span class="fc" id="L58">    public void setPickupEnd(LocalDateTime pickupEnd) { this.pickupEnd = pickupEnd; }</span>
+<span class="nc" id="L59">    public LocalDateTime getCreatedAt() { return createdAt; }</span>
+<span class="fc" id="L60">    public int getAvailableQuantity() { return quantity - reservedQuantity; }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

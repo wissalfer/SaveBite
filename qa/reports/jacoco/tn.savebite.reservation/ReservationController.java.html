@@ -1,0 +1,123 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="fr"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ReservationController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">SaveBite API</a> &gt; <a href="index.source.html" class="el_package">tn.savebite.reservation</a> &gt; <span class="el_source">ReservationController.java</span></div><h1>ReservationController.java</h1><pre class="source lang-java linenums"><span class="fc" id="L1">package tn.savebite.reservation;</span>
+
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.UUID;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.bind.annotation.*;
+import tn.savebite.api.ApiException;
+import tn.savebite.audit.AuditService;
+import tn.savebite.basket.Basket;
+import tn.savebite.basket.BasketController;
+import tn.savebite.basket.BasketRepository;
+import tn.savebite.user.CurrentUser;
+import tn.savebite.user.UserAccount;
+
+@RestController
+@RequestMapping(&quot;/api&quot;)
+public class ReservationController {
+    private final ReservationRepository reservations;
+    private final BasketRepository baskets;
+    private final CurrentUser currentUser;
+    private final AuditService audit;
+
+<span class="fc" id="L29">    public ReservationController(ReservationRepository reservations, BasketRepository baskets, CurrentUser currentUser,</span>
+                                  AuditService audit) {
+<span class="fc" id="L31">        this.reservations = reservations;</span>
+<span class="fc" id="L32">        this.baskets = baskets;</span>
+<span class="fc" id="L33">        this.currentUser = currentUser;</span>
+<span class="fc" id="L34">        this.audit = audit;</span>
+<span class="fc" id="L35">    }</span>
+
+    @PostMapping(&quot;/baskets/{basketId}/reservations&quot;)
+    @ResponseStatus(HttpStatus.CREATED)
+    @PreAuthorize(&quot;hasRole('CUSTOMER')&quot;)
+    @Transactional
+    public ReservationView reserve(@PathVariable Long basketId, Authentication authentication) {
+<span class="fc" id="L42">        UserAccount customer = currentUser.require(authentication);</span>
+<span class="fc" id="L43">        Basket basket = baskets.findByIdForUpdate(basketId)</span>
+<span class="pc" id="L44">                .orElseThrow(() -&gt; new ApiException(HttpStatus.NOT_FOUND, &quot;Panier introuvable.&quot;));</span>
+<span class="pc bpc" id="L45" title="1 of 2 branches missed.">        if (basket.getMerchant().getId().equals(customer.getId())) {</span>
+<span class="nc" id="L46">            throw new ApiException(HttpStatus.BAD_REQUEST, &quot;Vous ne pouvez pas réserver votre propre panier.&quot;);</span>
+        }
+<span class="pc bpc" id="L48" title="1 of 4 branches missed.">        if (basket.getAvailableQuantity() &lt; 1 || !basket.getPickupEnd().isAfter(LocalDateTime.now())) {</span>
+<span class="fc" id="L49">            throw new ApiException(HttpStatus.CONFLICT, &quot;Ce panier n'est plus disponible.&quot;);</span>
+        }
+<span class="fc" id="L51">        basket.setReservedQuantity(basket.getReservedQuantity() + 1);</span>
+<span class="fc" id="L52">        Reservation reservation = new Reservation();</span>
+<span class="fc" id="L53">        reservation.setBasket(basket);</span>
+<span class="fc" id="L54">        reservation.setCustomer(customer);</span>
+<span class="fc" id="L55">        reservation.setPickupCode(UUID.randomUUID().toString().substring(0, 8).toUpperCase());</span>
+<span class="fc" id="L56">        Reservation saved = reservations.save(reservation);</span>
+<span class="fc" id="L57">        audit.record(customer, &quot;RESERVATION_CREATED&quot;, &quot;RESERVATION&quot;, saved.getId(), &quot;Basket &quot; + basket.getId());</span>
+<span class="fc" id="L58">        return view(saved);</span>
+    }
+
+    @GetMapping(&quot;/reservations/mine&quot;)
+    @PreAuthorize(&quot;hasRole('CUSTOMER')&quot;)
+    public List&lt;ReservationView&gt; mine(Authentication authentication) {
+<span class="fc" id="L64">        UserAccount customer = currentUser.require(authentication);</span>
+<span class="fc" id="L65">        return reservations.findAllByCustomerIdOrderByCreatedAtDesc(customer.getId()).stream()</span>
+<span class="fc" id="L66">                .map(ReservationController::view).toList();</span>
+    }
+
+    @GetMapping(&quot;/merchant/reservations&quot;)
+    @PreAuthorize(&quot;hasRole('MERCHANT')&quot;)
+    public List&lt;ReservationView&gt; merchantReservations(Authentication authentication) {
+<span class="nc" id="L72">        UserAccount merchant = currentUser.require(authentication);</span>
+<span class="nc" id="L73">        return reservations.findAllByBasketMerchantIdOrderByCreatedAtDesc(merchant.getId()).stream()</span>
+<span class="nc" id="L74">                .map(ReservationController::view).toList();</span>
+    }
+
+    @DeleteMapping(&quot;/reservations/{id}&quot;)
+    @PreAuthorize(&quot;hasRole('CUSTOMER')&quot;)
+    @Transactional
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void cancel(@PathVariable Long id, Authentication authentication) {
+<span class="fc" id="L82">        UserAccount customer = currentUser.require(authentication);</span>
+<span class="fc" id="L83">        Reservation reservation = reservations.findByIdAndCustomerIdForUpdate(id, customer.getId())</span>
+<span class="pc" id="L84">                .orElseThrow(() -&gt; new ApiException(HttpStatus.NOT_FOUND, &quot;Réservation introuvable.&quot;));</span>
+<span class="pc bpc" id="L85" title="1 of 2 branches missed.">        if (reservation.getStatus() != ReservationStatus.RESERVED</span>
+<span class="pc bpc" id="L86" title="1 of 2 branches missed.">                || !reservation.getBasket().getPickupStart().isAfter(LocalDateTime.now())) {</span>
+<span class="nc" id="L87">            throw new ApiException(HttpStatus.CONFLICT, &quot;Cette réservation ne peut plus être annulée.&quot;);</span>
+        }
+<span class="fc" id="L89">        Basket basket = baskets.findByIdForUpdate(reservation.getBasket().getId())</span>
+<span class="pc" id="L90">                .orElseThrow(() -&gt; new ApiException(HttpStatus.NOT_FOUND, &quot;Panier introuvable.&quot;));</span>
+<span class="fc" id="L91">        basket.setReservedQuantity(Math.max(0, basket.getReservedQuantity() - 1));</span>
+<span class="fc" id="L92">        reservation.setStatus(ReservationStatus.CANCELLED);</span>
+<span class="fc" id="L93">        audit.record(customer, &quot;RESERVATION_CANCELLED&quot;, &quot;RESERVATION&quot;, reservation.getId(),</span>
+<span class="fc" id="L94">                &quot;Basket &quot; + basket.getId());</span>
+<span class="fc" id="L95">    }</span>
+
+    @PostMapping(&quot;/merchant/reservations/pickup&quot;)
+    @PreAuthorize(&quot;hasRole('MERCHANT')&quot;)
+    @Transactional
+    public ReservationView confirmPickup(@Valid @RequestBody PickupRequest request, Authentication authentication) {
+<span class="fc" id="L101">        UserAccount merchant = currentUser.require(authentication);</span>
+<span class="fc" id="L102">        Reservation reservation = reservations.findByPickupCodeAndBasketMerchantIdForUpdate(</span>
+<span class="fc" id="L103">                        request.code().trim().toUpperCase(), merchant.getId())</span>
+<span class="pc" id="L104">                .orElseThrow(() -&gt; new ApiException(HttpStatus.NOT_FOUND, &quot;Code de retrait invalide.&quot;));</span>
+<span class="pc bpc" id="L105" title="1 of 2 branches missed.">        if (reservation.getStatus() != ReservationStatus.RESERVED) {</span>
+<span class="nc" id="L106">            throw new ApiException(HttpStatus.CONFLICT, &quot;Cette réservation a déjà été traitée.&quot;);</span>
+        }
+<span class="fc" id="L108">        reservation.setStatus(ReservationStatus.PICKED_UP);</span>
+<span class="fc" id="L109">        audit.record(merchant, &quot;RESERVATION_PICKED_UP&quot;, &quot;RESERVATION&quot;, reservation.getId(),</span>
+<span class="fc" id="L110">                &quot;Pickup confirmed with code&quot;);</span>
+<span class="fc" id="L111">        return view(reservation);</span>
+    }
+
+    private static ReservationView view(Reservation reservation) {
+<span class="fc" id="L115">        return new ReservationView(reservation.getId(), BasketController.view(reservation.getBasket()),</span>
+<span class="fc" id="L116">                reservation.getPickupCode(), reservation.getStatus().name(), reservation.getCreatedAt());</span>
+    }
+
+    public record PickupRequest(@NotBlank String code) {}
+    public record ReservationView(Long id, BasketController.BasketView basket, String pickupCode,
+                                  String status, LocalDateTime createdAt) {}
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

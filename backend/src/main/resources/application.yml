@@ -1,0 +1,27 @@
+spring:
+  application:
+    name: savebite-api
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/savebite}
+    username: ${SPRING_DATASOURCE_USERNAME:savebite}
+    password: ${SPRING_DATASOURCE_PASSWORD}
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+    properties:
+      hibernate:
+        format_sql: true
+  jackson:
+    default-property-inclusion: non_null
+server:
+  port: ${SERVER_PORT:8080}
+app:
+  jwt:
+    secret: ${JWT_SECRET}
+    expiration-ms: ${JWT_EXPIRATION_MS:86400000}
+  cors:
+    allowed-origin: ${CORS_ALLOWED_ORIGIN:http://localhost:4200}
+  admin:
+    email: ${SAVE_BITE_ADMIN_EMAIL:}
+    password: ${SAVE_BITE_ADMIN_PASSWORD:}

@@ -1,0 +1,234 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="fr"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>AdminController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">SaveBite API</a> &gt; <a href="index.source.html" class="el_package">tn.savebite.admin</a> &gt; <span class="el_source">AdminController.java</span></div><h1>AdminController.java</h1><pre class="source lang-java linenums"><span class="pc" id="L1">package tn.savebite.admin;</span>
+
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.util.List;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.bind.annotation.*;
+import tn.savebite.api.ApiException;
+import tn.savebite.audit.AuditService;
+import tn.savebite.basket.BasketRepository;
+import tn.savebite.reservation.ReservationRepository;
+import tn.savebite.store.StoreProfile;
+import tn.savebite.store.StoreRepository;
+import tn.savebite.user.CurrentUser;
+import tn.savebite.user.Role;
+import tn.savebite.user.UserAccount;
+import tn.savebite.user.UserRepository;
+
+@RestController
+@RequestMapping(&quot;/api/admin&quot;)
+@PreAuthorize(&quot;hasRole('ADMIN')&quot;)
+public class AdminController {
+    private final UserRepository users;
+    private final BasketRepository baskets;
+    private final ReservationRepository reservations;
+    private final StoreRepository stores;
+    private final PasswordEncoder passwordEncoder;
+    private final CurrentUser currentUser;
+    private final AuditService audit;
+
+<span class="fc" id="L39">    public AdminController(UserRepository users, BasketRepository baskets, ReservationRepository reservations,</span>
+                           StoreRepository stores, PasswordEncoder passwordEncoder, CurrentUser currentUser,
+                           AuditService audit) {
+<span class="fc" id="L42">        this.users = users;</span>
+<span class="fc" id="L43">        this.baskets = baskets;</span>
+<span class="fc" id="L44">        this.reservations = reservations;</span>
+<span class="fc" id="L45">        this.stores = stores;</span>
+<span class="fc" id="L46">        this.passwordEncoder = passwordEncoder;</span>
+<span class="fc" id="L47">        this.currentUser = currentUser;</span>
+<span class="fc" id="L48">        this.audit = audit;</span>
+<span class="fc" id="L49">    }</span>
+
+    @GetMapping(&quot;/dashboard&quot;)
+    public Dashboard dashboard(@RequestParam(required = false) LocalDate from,
+                               @RequestParam(required = false) LocalDate to) {
+<span class="nc" id="L54">        validateRange(from, to);</span>
+<span class="nc bnc" id="L55" title="All 2 branches missed.">        var start = (from == null ? LocalDate.of(1970, 1, 1) : from).atStartOfDay()</span>
+<span class="nc" id="L56">                .atZone(ZoneId.systemDefault()).toInstant();</span>
+<span class="nc bnc" id="L57" title="All 2 branches missed.">        var until = (to == null ? LocalDate.now() : to).plusDays(1)</span>
+<span class="nc" id="L58">                .atStartOfDay().atZone(ZoneId.systemDefault()).toInstant();</span>
+<span class="nc bnc" id="L59" title="All 2 branches missed.">        var localStart = from == null ? LocalDate.of(1970, 1, 1).atStartOfDay() : from.atStartOfDay();</span>
+<span class="nc bnc" id="L60" title="All 2 branches missed.">        var localUntil = (to == null ? LocalDate.now() : to).plusDays(1).atStartOfDay();</span>
+<span class="nc" id="L61">        return new Dashboard(</span>
+<span class="nc" id="L62">                users.countByCreatedAtBetween(start, until),</span>
+<span class="nc" id="L63">                users.countByRoleAndCreatedAtBetween(Role.CUSTOMER, start, until),</span>
+<span class="nc" id="L64">                users.countByRoleAndCreatedAtBetween(Role.MERCHANT, start, until),</span>
+<span class="nc" id="L65">                users.countBySuspendedTrue(),</span>
+<span class="nc" id="L66">                stores.countByCreatedAtBetween(start, until),</span>
+<span class="nc" id="L67">                baskets.countByCreatedAtGreaterThanEqualAndCreatedAtLessThan(localStart, localUntil),</span>
+<span class="nc" id="L68">                reservations.countByCreatedAtGreaterThanEqualAndCreatedAtLessThan(localStart, localUntil),</span>
+<span class="nc" id="L69">                from, to);</span>
+    }
+
+    @GetMapping(&quot;/users&quot;)
+    public List&lt;UserView&gt; users() {
+<span class="nc" id="L74">        return users.findAllByOrderByCreatedAtDesc().stream().map(AdminController::view).toList();</span>
+    }
+
+    @PostMapping(&quot;/users&quot;)
+    @ResponseStatus(HttpStatus.CREATED)
+    @Transactional
+    public UserView createUser(@Valid @RequestBody CreateUserRequest request, Authentication authentication) {
+<span class="fc" id="L81">        UserAccount administrator = currentUser.require(authentication);</span>
+<span class="fc" id="L82">        String email = request.email().trim().toLowerCase();</span>
+<span class="pc bpc" id="L83" title="1 of 2 branches missed.">        if (users.findByEmailIgnoreCase(email).isPresent()) {</span>
+<span class="nc" id="L84">            throw new ApiException(HttpStatus.CONFLICT, &quot;Cette adresse e-mail est déjà utilisée.&quot;);</span>
+        }
+<span class="fc" id="L86">        Role role = parseRole(request.role());</span>
+<span class="fc" id="L87">        UserAccount user = new UserAccount();</span>
+<span class="fc" id="L88">        user.setName(request.name().trim());</span>
+<span class="fc" id="L89">        user.setEmail(email);</span>
+<span class="fc" id="L90">        user.setPasswordHash(passwordEncoder.encode(request.password()));</span>
+<span class="fc" id="L91">        user.setRole(role);</span>
+<span class="pc bpc" id="L92" title="1 of 2 branches missed.">        if (role == Role.MERCHANT) {</span>
+<span class="nc" id="L93">            requireStoreFields(request.businessName(), request.city());</span>
+<span class="nc" id="L94">            user.setBusinessName(request.businessName().trim());</span>
+<span class="nc" id="L95">            user.setCity(request.city().trim());</span>
+<span class="nc" id="L96">            user.setAddress(cleanAddress(request.address()));</span>
+        }
+<span class="fc" id="L98">        UserAccount saved = users.save(user);</span>
+<span class="pc bpc" id="L99" title="1 of 2 branches missed.">        if (role == Role.MERCHANT) {</span>
+<span class="nc" id="L100">            StoreProfile store = new StoreProfile();</span>
+<span class="nc" id="L101">            store.setOwner(saved);</span>
+<span class="nc" id="L102">            store.setBusinessName(saved.getBusinessName());</span>
+<span class="nc" id="L103">            store.setCity(saved.getCity());</span>
+<span class="nc" id="L104">            store.setAddress(saved.getAddress());</span>
+<span class="nc" id="L105">            stores.save(store);</span>
+        }
+<span class="fc" id="L107">        audit.record(administrator, &quot;USER_CREATED&quot;, &quot;USER&quot;, saved.getId(), &quot;Role &quot; + role.name());</span>
+<span class="fc" id="L108">        return view(saved);</span>
+    }
+
+    @PutMapping(&quot;/users/{id}&quot;)
+    @Transactional
+    public UserView updateUser(@PathVariable Long id, @Valid @RequestBody UpdateUserRequest request,
+                               Authentication authentication) {
+<span class="fc" id="L115">        UserAccount administrator = currentUser.require(authentication);</span>
+<span class="fc" id="L116">        UserAccount user = users.findById(id)</span>
+<span class="pc" id="L117">                .orElseThrow(() -&gt; new ApiException(HttpStatus.NOT_FOUND, &quot;Compte introuvable.&quot;));</span>
+<span class="fc" id="L118">        user.setName(request.name().trim());</span>
+<span class="pc bpc" id="L119" title="1 of 2 branches missed.">        if (user.getRole() == Role.MERCHANT) {</span>
+<span class="nc" id="L120">            requireStoreFields(request.businessName(), request.city());</span>
+<span class="nc" id="L121">            user.setBusinessName(request.businessName().trim());</span>
+<span class="nc" id="L122">            user.setCity(request.city().trim());</span>
+<span class="nc" id="L123">            user.setAddress(cleanAddress(request.address()));</span>
+<span class="nc" id="L124">            stores.findByOwnerId(user.getId()).ifPresent(store -&gt; {</span>
+<span class="nc" id="L125">                store.setBusinessName(user.getBusinessName());</span>
+<span class="nc" id="L126">                store.setCity(user.getCity());</span>
+<span class="nc" id="L127">                store.setAddress(user.getAddress());</span>
+<span class="nc" id="L128">            });</span>
+        }
+<span class="fc" id="L130">        UserAccount saved = users.save(user);</span>
+<span class="fc" id="L131">        audit.record(administrator, &quot;USER_UPDATED&quot;, &quot;USER&quot;, saved.getId(), &quot;Account profile updated&quot;);</span>
+<span class="fc" id="L132">        return view(saved);</span>
+    }
+
+    @DeleteMapping(&quot;/users/{id}&quot;)
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Transactional
+    public void deleteUser(@PathVariable Long id, Authentication authentication) {
+<span class="fc" id="L139">        UserAccount administrator = currentUser.require(authentication);</span>
+<span class="fc" id="L140">        UserAccount user = users.findById(id)</span>
+<span class="pc" id="L141">                .orElseThrow(() -&gt; new ApiException(HttpStatus.NOT_FOUND, &quot;Compte introuvable.&quot;));</span>
+<span class="pc bpc" id="L142" title="1 of 2 branches missed.">        if (user.getRole() == Role.ADMIN) {</span>
+<span class="nc" id="L143">            throw new ApiException(HttpStatus.BAD_REQUEST, &quot;Un compte administrateur ne peut pas être supprimé ici.&quot;);</span>
+        }
+<span class="pc bpc" id="L145" title="1 of 4 branches missed.">        if (baskets.countByMerchantId(id) &gt; 0 || reservations.countByCustomerId(id) &gt; 0) {</span>
+<span class="fc" id="L146">            throw new ApiException(HttpStatus.CONFLICT,</span>
+<span class="fc" id="L147">                    &quot;Un compte associé à des paniers ou réservations doit être suspendu, pas supprimé.&quot;);</span>
+        }
+<span class="fc" id="L149">        stores.findByOwnerId(id).ifPresent(stores::delete);</span>
+<span class="fc" id="L150">        audit.record(administrator, &quot;USER_DELETED&quot;, &quot;USER&quot;, id, &quot;Account &quot; + user.getEmail() + &quot; deleted&quot;);</span>
+<span class="fc" id="L151">        audit.unlinkActor(id);</span>
+<span class="fc" id="L152">        users.delete(user);</span>
+<span class="fc" id="L153">    }</span>
+
+    @PutMapping(&quot;/users/{id}/suspension&quot;)
+    @Transactional
+    public UserView setSuspension(@PathVariable Long id, @RequestParam boolean suspended,
+                                  Authentication authentication) {
+<span class="fc" id="L159">        UserAccount administrator = currentUser.require(authentication);</span>
+<span class="fc" id="L160">        UserAccount user = users.findById(id)</span>
+<span class="pc" id="L161">                .orElseThrow(() -&gt; new ApiException(HttpStatus.NOT_FOUND, &quot;Compte introuvable.&quot;));</span>
+<span class="pc bpc" id="L162" title="1 of 2 branches missed.">        if (user.getRole() == Role.ADMIN) {</span>
+<span class="nc" id="L163">            throw new ApiException(HttpStatus.BAD_REQUEST, &quot;Un compte administrateur ne peut pas être suspendu ici.&quot;);</span>
+        }
+<span class="fc" id="L165">        user.setSuspended(suspended);</span>
+<span class="fc" id="L166">        UserAccount saved = users.save(user);</span>
+<span class="fc bfc" id="L167" title="All 2 branches covered.">        audit.record(administrator, suspended ? &quot;USER_SUSPENDED&quot; : &quot;USER_REACTIVATED&quot;,</span>
+<span class="fc" id="L168">                &quot;USER&quot;, saved.getId(), &quot;Account suspension changed&quot;);</span>
+<span class="fc" id="L169">        return view(saved);</span>
+    }
+
+    @GetMapping(&quot;/stores&quot;)
+    public List&lt;StoreView&gt; stores() {
+<span class="nc" id="L174">        return stores.findAllByOrderByCreatedAtDesc().stream().map(AdminController::storeView).toList();</span>
+    }
+
+    @GetMapping(&quot;/audit&quot;)
+    public List&lt;AuditService.AuditEntry&gt; auditLog(@RequestParam(required = false) Long actorId,
+                                                  @RequestParam(required = false) String action,
+                                                  @RequestParam(required = false) LocalDate from,
+                                                  @RequestParam(required = false) LocalDate to) {
+<span class="fc" id="L182">        validateRange(from, to);</span>
+<span class="fc" id="L183">        return audit.search(actorId, action, from, to);</span>
+    }
+
+    private static Role parseRole(String role) {
+        try {
+<span class="fc" id="L188">            return Role.valueOf(role.trim().toUpperCase());</span>
+<span class="nc" id="L189">        } catch (IllegalArgumentException exception) {</span>
+<span class="nc" id="L190">            throw new ApiException(HttpStatus.BAD_REQUEST, &quot;Rôle inconnu.&quot;);</span>
+        }
+    }
+
+    private static void requireStoreFields(String businessName, String city) {
+<span class="nc bnc" id="L195" title="All 8 branches missed.">        if (businessName == null || businessName.isBlank() || city == null || city.isBlank()) {</span>
+<span class="nc" id="L196">            throw new ApiException(HttpStatus.BAD_REQUEST, &quot;Le nom du commerce et la ville sont requis.&quot;);</span>
+        }
+<span class="nc" id="L198">    }</span>
+
+    private static String cleanAddress(String address) {
+<span class="nc bnc" id="L201" title="All 4 branches missed.">        return address == null || address.isBlank() ? null : address.trim();</span>
+    }
+
+    private static void validateRange(LocalDate from, LocalDate to) {
+<span class="pc bpc" id="L205" title="2 of 6 branches missed.">        if (from != null &amp;&amp; to != null &amp;&amp; from.isAfter(to)) {</span>
+<span class="fc" id="L206">            throw new ApiException(HttpStatus.BAD_REQUEST, &quot;La date de début doit précéder la date de fin.&quot;);</span>
+        }
+<span class="fc" id="L208">    }</span>
+
+    private static UserView view(UserAccount user) {
+<span class="fc" id="L211">        return new UserView(user.getId(), user.getName(), user.getEmail(), user.getRole().name(),</span>
+<span class="fc" id="L212">                user.getBusinessName(), user.getCity(), user.isSuspended());</span>
+    }
+
+    private static StoreView storeView(StoreProfile store) {
+<span class="nc" id="L216">        return new StoreView(store.getId(), store.getOwner().getId(), store.getBusinessName(),</span>
+<span class="nc" id="L217">                store.getCity(), store.getAddress());</span>
+    }
+
+    public record CreateUserRequest(@NotBlank @Size(max = 120) String name,
+                                   @Email @NotBlank @Size(max = 190) String email,
+                                   @NotBlank @Size(min = 8, max = 72) String password,
+                                   @NotBlank String role, @Size(max = 150) String businessName,
+                                   @Size(max = 100) String city, @Size(max = 240) String address) {}
+    public record UpdateUserRequest(@NotBlank @Size(max = 120) String name,
+                                   @Size(max = 150) String businessName,
+                                   @Size(max = 100) String city, @Size(max = 240) String address) {}
+    public record UserView(Long id, String name, String email, String role, String businessName,
+                           String city, boolean suspended) {}
+    public record StoreView(Long id, Long ownerId, String businessName, String city, String address) {}
+    public record Dashboard(long accounts, long customers, long merchants, long suspendedAccounts,
+                           long stores, long baskets, long reservations, LocalDate from, LocalDate to) {}
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

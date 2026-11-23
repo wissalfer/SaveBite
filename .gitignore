@@ -1,0 +1,11 @@
+.env
+.env.*
+!.env.example
+**/node_modules/
+**/dist/
+**/target/
+**/out-tsc/
+*.log
+/qa/reports/backend-tests/
+/qa/reports/playwright-results.json
+/qa/reports/spotbugs.xml

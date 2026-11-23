@@ -1,0 +1,258 @@
+<header class="topbar">
+  <a class="brand" href="#" aria-label="SaveBite accueil">
+    <span class="brand-mark">S</span>
+    <span>savebite<span class="brand-dot">.</span></span>
+  </a>
+  <nav class="top-actions">
+    <a class="nav-link" href="#paniers">Découvrir</a>
+    @if (user(); as account) {
+      <span class="user-chip"><span class="user-dot"></span>{{ account.name }}</span>
+      <button class="button button-outline button-small" (click)="logout()">Déconnexion</button>
+    } @else {
+      <a class="button button-dark button-small" href="#connexion">Se connecter</a>
+    }
+  </nav>
+</header>
+
+<main>
+  <section class="hero">
+    <div class="hero-copy">
+      <span class="eyebrow"><span class="eyebrow-dot"></span> Mieux manger, moins gaspiller</span>
+      <h1>Les bons produits<br>méritent une <em>seconde chance.</em></h1>
+      <p>Découvrez les paniers d'invendus de vos commerces préférés, à prix doux et près de chez vous.</p>
+      <a class="button button-green" href="#paniers">Trouver un panier <span aria-hidden="true">→</span></a>
+      <div class="hero-note"><span class="note-icon">✳</span> Un petit geste pour votre budget, un grand pas contre le gaspillage.</div>
+    </div>
+    <div class="hero-art" aria-label="Illustration d'un panier de produits frais">
+      <div class="art-orbit orbit-one"></div><div class="art-orbit orbit-two"></div>
+      <span class="art-spark spark-one">✳</span><span class="art-spark spark-two">✦</span>
+      <div class="produce-card produce-main"><span class="produce-emoji">🥐</span><span>Le panier surprise</span><small>Des trouvailles du jour</small></div>
+      <div class="produce-card produce-side produce-left"><span class="produce-emoji">🍊</span><small>Frais & local</small></div>
+      <div class="produce-card produce-side produce-right"><span class="produce-emoji">🥖</span><small>À prix réduit</small></div>
+      <div class="leaf leaf-one">⌁</div><div class="leaf leaf-two">⌁</div>
+      <span class="hero-pill"><span>✓</span> Rien ne se perd</span>
+    </div>
+  </section>
+
+  <section class="benefits" aria-label="Avantages SaveBite">
+    <div class="benefit"><span class="benefit-icon">⌖</span><div><strong>Tout près de vous</strong><small>Des commerces de votre quartier</small></div></div>
+    <div class="benefit"><span class="benefit-icon">♡</span><div><strong>Prix tout doux</strong><small>Jusqu'à 60 % de remise</small></div></div>
+    <div class="benefit"><span class="benefit-icon">↗</span><div><strong>Un geste utile</strong><small>Moins d'invendus, plus de partage</small></div></div>
+  </section>
+
+  @if (notice()) { <div class="notice" role="status"><span>✓</span>{{ notice() }}<button aria-label="Fermer" (click)="notice.set('')">×</button></div> }
+  @if (error()) { <div class="alert" role="alert"><span>!</span>{{ error() }}<button aria-label="Fermer" (click)="error.set('')">×</button></div> }
+
+  @if (!user()) {
+    <section class="auth-panel" id="connexion">
+      <div class="section-heading auth-intro">
+        <span class="eyebrow">Rejoignez le mouvement</span>
+        <h2>Un compte, plein de bons plans.</h2>
+        <p>Inscrivez-vous comme client ou commerçant pour profiter de SaveBite.</p>
+      </div>
+      <div class="auth-card">
+        <div class="auth-tabs">
+          <button [class.active]="authMode === 'login'" (click)="setAuthMode('login')">Connexion</button>
+          <button [class.active]="authMode === 'register'" (click)="setAuthMode('register')">Créer un compte</button>
+        </div>
+        <form (ngSubmit)="submitAuth()">
+          @if (authMode === 'register') {
+            <label>Je suis
+              <select name="role" [(ngModel)]="selectedRole">
+                <option value="CUSTOMER">Un client</option><option value="MERCHANT">Un commerçant</option>
+              </select>
+            </label>
+            <label>Nom complet<input name="name" [(ngModel)]="name" required minlength="2" placeholder="Votre nom"></label>
+            @if (selectedRole === 'MERCHANT') {
+              <label>Nom du commerce<input name="businessName" [(ngModel)]="businessName" required placeholder="Ex. Boulangerie du Centre"></label>
+              <div class="form-row">
+                <label>Ville<input name="city" [(ngModel)]="city" required placeholder="Tunis"></label>
+                <label>Adresse<input name="address" [(ngModel)]="address" placeholder="Adresse du commerce"></label>
+              </div>
+            }
+          }
+          <label>Adresse e-mail<input name="email" type="email" [(ngModel)]="email" required autocomplete="email" placeholder="vous@exemple.tn"></label>
+          <label>Mot de passe<input name="password" type="password" [(ngModel)]="password" required minlength="8" autocomplete="current-password" placeholder="8 caractères minimum"></label>
+          <button class="button button-green button-full" [disabled]="busy()">
+            {{ busy() ? 'Chargement…' : authMode === 'login' ? 'Se connecter' : 'Créer mon compte' }}
+          </button>
+        </form>
+        <p class="auth-footnote">Le paiement se fait directement au commerce lors du retrait.</p>
+      </div>
+    </section>
+  }
+
+  <section class="marketplace section-wrap" id="paniers">
+    <div class="section-heading">
+      <div><span class="eyebrow">La sélection du quartier</span><h2>De belles surprises vous attendent.</h2></div>
+      <span class="live-count"><i></i> {{ baskets().length }} paniers disponibles</span>
+    </div>
+    <div class="search-bar">
+      <label class="search-field"><span>⌖</span><input name="searchCity" aria-label="Ville" [(ngModel)]="searchCity" (keyup.enter)="search()" placeholder="Dans quelle ville ?"></label>
+      <span class="search-divider"></span>
+      <label class="search-field"><span>⌕</span><input name="searchCategory" aria-label="Catégorie" [(ngModel)]="searchCategory" (keyup.enter)="search()" placeholder="Type de panier ou commerce"></label>
+      <button class="button button-dark" (click)="search()">Rechercher <span>→</span></button>
+    </div>
+    @if (baskets().length) {
+      <div class="basket-grid">
+        @for (basket of baskets(); track basket.id) {
+          <article class="basket-card">
+            <div class="basket-visual" [class.visual-bakery]="basket.category.toLowerCase().includes('boulangerie') || basket.category.toLowerCase().includes('pâtisserie')">
+              <span class="category-chip">{{ basket.category }}</span><span class="basket-emoji">🥗</span>
+              <span class="discount-chip">−{{ 100 - (basket.price / basket.originalPrice * 100) | number:'1.0-0' }} %</span>
+            </div>
+            <div class="basket-info">
+              <div class="basket-title-row"><h3>{{ basket.title }}</h3><span class="stock">{{ basket.availableQuantity }} restant{{ basket.availableQuantity > 1 ? 's' : '' }}</span></div>
+              <p>{{ basket.description }}</p>
+              <div class="shop-line"><span class="shop-avatar">{{ basket.businessName.charAt(0) }}</span><span><strong>{{ basket.businessName }}</strong><small>{{ basket.city }}</small></span></div>
+              <div class="pickup-line"><span>⌚ Retrait</span><strong>{{ basket.pickupStart | date:'EEE d MMM, HH:mm' }} – {{ basket.pickupEnd | date:'HH:mm' }}</strong></div>
+              <div class="card-bottom"><div class="price"><strong>{{ basket.price | number:'1.2-2' }} <small>TND</small></strong><del>{{ basket.originalPrice | number:'1.2-2' }} TND</del></div>
+                @if (isCustomer()) { <button class="button button-green button-small" [disabled]="basket.availableQuantity < 1" (click)="reserve(basket)">Réserver</button> }
+                @else if (!user()) { <a class="button button-green button-small" href="#connexion">Réserver</a> }
+                @else { <span class="availability-label">À découvrir</span> }
+              </div>
+            </div>
+          </article>
+        }
+      </div>
+    } @else {
+      <div class="empty-state"><span>🥬</span><h3>Pas encore de panier ici</h3><p>Essayez une autre ville ou revenez un peu plus tard, de nouvelles offres arrivent chaque jour.</p></div>
+    }
+    @if (basketHasMore()) {
+      <button class="button button-outline load-more" (click)="loadMoreBaskets()">Afficher plus de paniers</button>
+    }
+  </section>
+
+  @if (isCustomer()) {
+    <section class="section-wrap account-section">
+      <div class="section-heading"><div><span class="eyebrow">Votre espace</span><h2>Mes réservations</h2></div></div>
+      @if (reservations().length) {
+        <div class="table-wrap"><table><thead><tr><th>Panier</th><th>Retrait</th><th>Code</th><th>Statut</th><th></th></tr></thead><tbody>
+          @for (reservation of reservations(); track reservation.id) {
+            <tr><td><strong>{{ reservation.basket.title }}</strong><small>{{ reservation.basket.businessName }}</small></td>
+              <td>{{ reservation.basket.pickupStart | date:'d MMM, HH:mm' }}</td><td><span class="code-chip">{{ reservation.pickupCode }}</span></td>
+              <td><span class="status-chip" [class.status-done]="reservation.status === 'PICKED_UP'" [class.status-cancelled]="reservation.status === 'CANCELLED'">{{ reservation.status === 'RESERVED' ? 'À retirer' : reservation.status === 'PICKED_UP' ? 'Retiré' : 'Annulé' }}</span></td>
+              <td>@if (canCancel(reservation)) { <button class="text-button" (click)="cancel(reservation)">Annuler</button> }</td>
+            </tr>
+          }
+        </tbody></table></div>
+      } @else { <p class="muted">Vos réservations et codes de retrait apparaîtront ici.</p> }
+    </section>
+  }
+
+  @if (isMerchant()) {
+    <section class="section-wrap account-section">
+      <div class="section-heading"><div><span class="eyebrow">Espace commerçant</span><h2>Votre commerce, en un coup d'œil.</h2></div></div>
+      <div class="dashboard-filters">
+        <label>Depuis<input type="date" name="merchantFrom" [(ngModel)]="dashboardFrom"></label>
+        <label>Jusqu'au<input type="date" name="merchantTo" [(ngModel)]="dashboardTo"></label>
+        <button class="button button-outline button-small" (click)="applyDashboardFilters()">Filtrer les indicateurs</button>
+      </div>
+      <div class="metric-grid">
+        <article class="metric"><span>Paniers publiés</span><strong>{{ dashboard()?.basketsPublished ?? 0 }}</strong><small>Depuis votre inscription</small></article>
+        <article class="metric"><span>Paniers réservés</span><strong>{{ dashboard()?.basketsReserved ?? 0 }}</strong><small>En attente ou déjà retirés</small></article>
+        <article class="metric"><span>Encore disponibles</span><strong>{{ dashboard()?.basketsAvailable ?? 0 }}</strong><small>À sauver aujourd'hui</small></article>
+      </div>
+      <div class="merchant-grid">
+        <article class="form-card">
+          <span class="eyebrow">Fiche commerce</span><h3>Coordonnées publiques</h3>
+          <form (ngSubmit)="saveStoreProfile()">
+            <label>Nom du commerce<input name="businessName" [(ngModel)]="businessName" required maxlength="150"></label>
+            <label>Ville<input name="city" [(ngModel)]="city" required maxlength="100"></label>
+            <label>Adresse<input name="address" [(ngModel)]="address" maxlength="240"></label>
+            <button class="button button-outline button-full">Enregistrer la fiche</button>
+          </form>
+          @if (merchantBaskets().length === 0) {
+            <button type="button" class="text-button danger-text" (click)="deleteStoreProfile()">Supprimer la fiche</button>
+          }
+        </article>
+        <article class="form-card" id="merchant-form">
+          <span class="eyebrow">{{ editingBasketId === null ? 'Nouvelle offre' : 'Modification' }}</span><h3>{{ editingBasketId === null ? 'Publier un panier' : 'Modifier le panier' }}</h3>
+          <form (ngSubmit)="publish()">
+            <label>Nom du panier<input name="title" [(ngModel)]="draft.title" required maxlength="120" placeholder="Ex. Panier gourmand du soir"></label>
+            <label>Description<textarea name="description" [(ngModel)]="draft.description" required maxlength="500" rows="2" placeholder="Quelques mots sur le contenu surprise"></textarea></label>
+            <div class="form-row"><label>Catégorie<input name="category" [(ngModel)]="draft.category" required></label><label>Quantité<input name="quantity" type="number" [(ngModel)]="draft.quantity" min="1" required></label></div>
+            <div class="form-row"><label>Prix habituel (TND)<input name="originalPrice" type="number" [(ngModel)]="draft.originalPrice" min="0.01" step="0.01" required></label><label>Prix du panier (TND)<input name="price" type="number" [(ngModel)]="draft.price" min="0.01" step="0.01" required></label></div>
+            <div class="form-row"><label>Début du retrait<input name="pickupStart" type="datetime-local" [(ngModel)]="draft.pickupStart" required></label><label>Fin du retrait<input name="pickupEnd" type="datetime-local" [(ngModel)]="draft.pickupEnd" required></label></div>
+            <button type="button" class="button button-outline button-full suggestion-button" (click)="suggestPrice()">✦ Suggérer une remise</button>
+            @if (suggestionText) { <p class="suggestion-note">{{ suggestionText }} Le commerçant garde le dernier mot.</p> }
+            <button class="button button-green button-full">{{ editingBasketId === null ? 'Publier le panier' : 'Enregistrer les modifications' }}</button>
+            @if (editingBasketId !== null) { <button type="button" class="text-button" (click)="cancelEdit()">Quitter la modification</button> }
+          </form>
+        </article>
+        <article class="form-card pickup-card">
+          <span class="eyebrow">Au comptoir</span><h3>Confirmer un retrait</h3><p>Saisissez le code à 8 caractères présenté par le client pour clôturer sa réservation.</p>
+          <form (ngSubmit)="confirmPickup()"><label>Code de réservation<input name="pickupCode" [(ngModel)]="pickupCode" required maxlength="12" placeholder="Ex. A1B2C3D4"></label><button class="button button-dark button-full">Confirmer le retrait</button></form>
+          <div class="reservation-list"><strong>Réservations récentes</strong>
+            @for (reservation of merchantReservations().slice(0, 5); track reservation.id) {
+              <div class="reservation-row"><span><strong>{{ reservation.basket.title }}</strong><small>{{ reservation.pickupCode }} · {{ reservation.basket.pickupStart | date:'d MMM HH:mm' }}</small></span><span class="status-chip" [class.status-done]="reservation.status === 'PICKED_UP'">{{ reservation.status === 'RESERVED' ? 'À retirer' : reservation.status === 'PICKED_UP' ? 'Retiré' : 'Annulé' }}</span></div>
+            } @empty { <p class="muted">Aucune réservation pour le moment.</p> }
+          </div>
+        </article>
+      </div>
+      <div class="section-heading list-heading"><div><span class="eyebrow">Vos offres</span><h2>Paniers publiés</h2></div></div>
+      <div class="table-wrap"><table><thead><tr><th>Panier</th><th>Prix</th><th>Stock</th><th>Retrait</th><th></th></tr></thead><tbody>
+        @for (basket of merchantBaskets(); track basket.id) {
+          <tr><td><strong>{{ basket.title }}</strong><small>{{ basket.category }}</small></td><td>{{ basket.price | number:'1.2-2' }} TND</td><td>{{ basket.availableQuantity }}/{{ basket.quantity }}</td><td>{{ basket.pickupStart | date:'d MMM, HH:mm' }} – {{ basket.pickupEnd | date:'HH:mm' }}</td><td><button class="text-button" (click)="editBasket(basket)">Modifier</button>@if (basket.availableQuantity === basket.quantity) { <button class="text-button danger-text" (click)="deleteBasket(basket)">Supprimer</button> }</td></tr>
+        } @empty { <tr><td colspan="5" class="empty-cell">Publiez votre premier panier pour le voir apparaître ici.</td></tr> }
+      </tbody></table></div>
+    </section>
+  }
+
+  @if (isAdmin()) {
+    <section class="section-wrap account-section">
+      <div class="section-heading"><div><span class="eyebrow">Administration</span><h2>Gestion des comptes</h2><p>La suspension bloque la prochaine connexion et reste réversible.</p></div></div>
+      <div class="dashboard-filters">
+        <label>Depuis<input type="date" name="adminFrom" [(ngModel)]="dashboardFrom"></label>
+        <label>Jusqu'au<input type="date" name="adminTo" [(ngModel)]="dashboardTo"></label>
+        <button class="button button-outline button-small" (click)="applyDashboardFilters()">Filtrer les indicateurs</button>
+      </div>
+      <div class="metric-grid">
+        <article class="metric"><span>Comptes</span><strong>{{ adminDashboard()?.accounts ?? 0 }}</strong><small>Clients et commerçants</small></article>
+        <article class="metric"><span>Commerces</span><strong>{{ adminDashboard()?.stores ?? 0 }}</strong><small>{{ adminDashboard()?.baskets ?? 0 }} paniers publiés</small></article>
+        <article class="metric"><span>Réservations</span><strong>{{ adminDashboard()?.reservations ?? 0 }}</strong><small>{{ adminDashboard()?.suspendedAccounts ?? 0 }} comptes suspendus</small></article>
+      </div>
+      <article class="form-card admin-user-form">
+        <span class="eyebrow">{{ editingAdminId === null ? 'Nouveau compte' : 'Modification' }}</span>
+        <h3>{{ editingAdminId === null ? 'Créer un compte' : 'Modifier un compte' }}</h3>
+        <form (ngSubmit)="saveAdminUser()">
+          <label>Nom<input name="adminName" [(ngModel)]="adminForm.name" required maxlength="120"></label>
+          @if (editingAdminId === null) {
+            <label>Adresse e-mail<input name="adminEmail" type="email" [(ngModel)]="adminForm.email" required maxlength="190"></label>
+            <label>Mot de passe temporaire<input name="adminPassword" type="password" [(ngModel)]="adminForm.password" required minlength="8" maxlength="72"></label>
+            <label>Rôle<select name="adminRole" [(ngModel)]="adminForm.role"><option value="CUSTOMER">Client</option><option value="MERCHANT">Commerçant</option></select></label>
+          }
+          @if (adminForm.role === 'MERCHANT') {
+            <label>Nom du commerce<input name="adminBusinessName" [(ngModel)]="adminForm.businessName" required maxlength="150"></label>
+            <label>Ville<input name="adminCity" [(ngModel)]="adminForm.city" required maxlength="100"></label>
+            <label>Adresse<input name="adminAddress" [(ngModel)]="adminForm.address" maxlength="240"></label>
+          }
+          <button class="button button-green">{{ editingAdminId === null ? 'Créer le compte' : 'Enregistrer' }}</button>
+          @if (editingAdminId !== null) { <button type="button" class="text-button" (click)="cancelAdminEdit()">Annuler</button> }
+        </form>
+      </article>
+      <div class="table-wrap"><table><thead><tr><th>Compte</th><th>Rôle</th><th>Commerce / ville</th><th>Statut</th><th></th></tr></thead><tbody>
+        @for (account of adminUsers(); track account.id) {
+          <tr><td><strong>{{ account.name }}</strong><small>{{ account.email }}</small></td><td>{{ account.role }}</td><td>{{ account.businessName || '—' }} {{ account.city ? '· ' + account.city : '' }}</td>
+            <td><span class="status-chip" [class.status-cancelled]="account.suspended">{{ account.suspended ? 'Suspendu' : 'Actif' }}</span></td>
+            <td>@if (account.role !== 'ADMIN') { <button class="text-button" (click)="editAdminUser(account)">Modifier</button><button class="text-button" (click)="toggleSuspension(account)">{{ account.suspended ? 'Réactiver' : 'Suspendre' }}</button><button class="text-button danger-text" (click)="deleteAdminUser(account)">Supprimer</button> }</td>
+          </tr>
+        } @empty { <tr><td colspan="5" class="empty-cell">Aucun compte à afficher.</td></tr> }
+      </tbody></table></div>
+      <div class="section-heading list-heading"><div><span class="eyebrow">Modèle métier</span><h2>Fiches commerces</h2></div></div>
+      <div class="table-wrap"><table><thead><tr><th>Commerce</th><th>Ville</th><th>Adresse</th><th>Propriétaire</th></tr></thead><tbody>
+        @for (store of adminStores(); track store.id) {
+          <tr><td><strong>{{ store.businessName }}</strong></td><td>{{ store.city }}</td><td>{{ store.address || '—' }}</td><td>{{ store.ownerId }}</td></tr>
+        } @empty { <tr><td colspan="4" class="empty-cell">Aucune fiche commerce.</td></tr> }
+      </tbody></table></div>
+      <div class="section-heading list-heading"><div><span class="eyebrow">Traçabilité</span><h2>Journal d'audit</h2></div></div>
+      <div class="table-wrap"><table><thead><tr><th>Quand</th><th>Acteur</th><th>Action</th><th>Entité</th><th>Détails</th></tr></thead><tbody>
+        @for (entry of adminAudit(); track entry.id) {
+          <tr><td>{{ entry.createdAt | date:'d MMM yyyy, HH:mm:ss' }}</td><td>{{ entry.actorEmail }}</td><td><span class="code-chip">{{ entry.action }}</span></td><td>{{ entry.entityType }} {{ entry.entityId || '' }}</td><td>{{ entry.details || '—' }}</td></tr>
+        } @empty { <tr><td colspan="5" class="empty-cell">Aucune action sensible enregistrée.</td></tr> }
+      </tbody></table></div>
+    </section>
+  }
+</main>
+
+<footer class="footer"><a class="brand" href="#"><span class="brand-mark">S</span><span>savebite<span class="brand-dot">.</span></span></a><span>Les invendus d'aujourd'hui, les bons plans de demain.</span><small>© 2026 SaveBite · Projet anti-gaspillage</small></footer>

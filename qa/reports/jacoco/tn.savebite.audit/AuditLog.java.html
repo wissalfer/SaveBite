@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="fr"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>AuditLog.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">SaveBite API</a> &gt; <a href="index.source.html" class="el_package">tn.savebite.audit</a> &gt; <span class="el_source">AuditLog.java</span></div><h1>AuditLog.java</h1><pre class="source lang-java linenums">package tn.savebite.audit;
+
+import jakarta.persistence.*;
+import java.time.Instant;
+import tn.savebite.user.UserAccount;
+
+@Entity
+@Table(name = &quot;audit_logs&quot;, indexes = {
+        @Index(name = &quot;idx_audit_created_at&quot;, columnList = &quot;created_at&quot;),
+        @Index(name = &quot;idx_audit_actor_action&quot;, columnList = &quot;actor_id, action&quot;)
+})
+<span class="fc" id="L12">public class AuditLog {</span>
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = &quot;actor_id&quot;)
+    private UserAccount actor;
+    @Column(name = &quot;actor_email&quot;, nullable = false, length = 190)
+    private String actorEmail;
+    @Column(nullable = false, length = 40)
+    private String action;
+    @Column(name = &quot;entity_type&quot;, nullable = false, length = 40)
+    private String entityType;
+    @Column(name = &quot;entity_id&quot;)
+    private Long entityId;
+    @Column(length = 500)
+    private String details;
+<span class="fc" id="L29">    @Column(nullable = false, updatable = false)</span>
+<span class="fc" id="L30">    private Instant createdAt = Instant.now();</span>
+
+<span class="fc" id="L32">    public Long getId() { return id; }</span>
+<span class="nc" id="L33">    public UserAccount getActor() { return actor; }</span>
+    public void setActor(UserAccount actor) {
+<span class="fc" id="L35">        this.actor = actor;</span>
+<span class="fc" id="L36">        this.actorEmail = actor.getEmail();</span>
+<span class="fc" id="L37">    }</span>
+<span class="fc" id="L38">    public String getActorEmail() { return actorEmail; }</span>
+<span class="nc" id="L39">    public void setActorEmail(String actorEmail) { this.actorEmail = actorEmail; }</span>
+<span class="fc" id="L40">    public String getAction() { return action; }</span>
+<span class="fc" id="L41">    public void setAction(String action) { this.action = action; }</span>
+<span class="fc" id="L42">    public String getEntityType() { return entityType; }</span>
+<span class="fc" id="L43">    public void setEntityType(String entityType) { this.entityType = entityType; }</span>
+<span class="fc" id="L44">    public Long getEntityId() { return entityId; }</span>
+<span class="fc" id="L45">    public void setEntityId(Long entityId) { this.entityId = entityId; }</span>
+<span class="fc" id="L46">    public String getDetails() { return details; }</span>
+<span class="fc" id="L47">    public void setDetails(String details) { this.details = details; }</span>
+<span class="fc" id="L48">    public Instant getCreatedAt() { return createdAt; }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

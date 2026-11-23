@@ -1,0 +1,41 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: savebite
+      POSTGRES_USER: savebite
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?required}
+    volumes:
+      - savebite-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U savebite -d savebite"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build:
+      context: ./backend
+    environment:
+      TZ: Africa/Tunis
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/savebite
+      SPRING_DATASOURCE_USERNAME: savebite
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:?required}
+      JWT_SECRET: ${JWT_SECRET:?required}
+      CORS_ALLOWED_ORIGIN: ${CORS_ALLOWED_ORIGIN:-http://localhost:4200}
+      SAVE_BITE_ADMIN_EMAIL: ${SAVE_BITE_ADMIN_EMAIL:-}
+      SAVE_BITE_ADMIN_PASSWORD: ${SAVE_BITE_ADMIN_PASSWORD:-}
+    depends_on:
+      db:
+        condition: service_healthy
+
+  web:
+    build:
+      context: ./frontend
+    ports:
+      - "4200:80"
+    depends_on:
+      - api
+
+volumes:
+  savebite-data:

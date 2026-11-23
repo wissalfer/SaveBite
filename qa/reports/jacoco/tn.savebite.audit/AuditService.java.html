@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="fr"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>AuditService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">SaveBite API</a> &gt; <a href="index.source.html" class="el_package">tn.savebite.audit</a> &gt; <span class="el_source">AuditService.java</span></div><h1>AuditService.java</h1><pre class="source lang-java linenums"><span class="fc" id="L1">package tn.savebite.audit;</span>
+
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import org.springframework.data.domain.PageRequest;
+import tn.savebite.user.UserAccount;
+
+@Service
+public class AuditService {
+    private final AuditLogRepository logs;
+
+<span class="fc" id="L16">    public AuditService(AuditLogRepository logs) {</span>
+<span class="fc" id="L17">        this.logs = logs;</span>
+<span class="fc" id="L18">    }</span>
+
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void record(UserAccount actor, String action, String entityType, Long entityId, String details) {
+<span class="fc" id="L22">        AuditLog entry = new AuditLog();</span>
+<span class="fc" id="L23">        entry.setActor(actor);</span>
+<span class="fc" id="L24">        entry.setAction(action);</span>
+<span class="fc" id="L25">        entry.setEntityType(entityType);</span>
+<span class="fc" id="L26">        entry.setEntityId(entityId);</span>
+<span class="fc" id="L27">        entry.setDetails(details);</span>
+<span class="fc" id="L28">        logs.save(entry);</span>
+<span class="fc" id="L29">    }</span>
+
+    public void unlinkActor(Long actorId) {
+<span class="fc" id="L32">        logs.unlinkActor(actorId);</span>
+<span class="fc" id="L33">    }</span>
+
+    @Transactional(readOnly = true)
+    public java.util.List&lt;AuditEntry&gt; search(Long actorId, String action, LocalDate from, LocalDate to) {
+<span class="pc bpc" id="L37" title="1 of 2 branches missed.">        Instant start = from == null ? null : from.atStartOfDay(ZoneId.systemDefault()).toInstant();</span>
+<span class="pc bpc" id="L38" title="1 of 2 branches missed.">        Instant until = to == null ? null : to.plusDays(1).atStartOfDay(ZoneId.systemDefault()).toInstant();</span>
+<span class="pc bpc" id="L39" title="2 of 4 branches missed.">        return logs.search(actorId, action == null || action.isBlank() ? null : action,</span>
+<span class="fc" id="L40">                        start, until, PageRequest.of(0, 100))</span>
+<span class="fc" id="L41">                .map(entry -&gt; new AuditEntry(entry.getId(), entry.getActorEmail(), entry.getAction(),</span>
+<span class="fc" id="L42">                        entry.getEntityType(), entry.getEntityId(), entry.getDetails(), entry.getCreatedAt()))</span>
+<span class="fc" id="L43">                .getContent();</span>
+    }
+
+    public record AuditEntry(Long id, String actorEmail, String action, String entityType,
+                             Long entityId, String details, Instant createdAt) {}
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

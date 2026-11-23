@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="fr"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>SaveBiteApplication.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">SaveBite API</a> &gt; <a href="index.source.html" class="el_package">tn.savebite</a> &gt; <span class="el_source">SaveBiteApplication.java</span></div><h1>SaveBiteApplication.java</h1><pre class="source lang-java linenums">package tn.savebite;
+
+import org.springframework.boot.CommandLineRunner;
+import org.springframework.boot.SpringApplication;
+import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.util.StringUtils;
+import tn.savebite.user.Role;
+import tn.savebite.user.UserAccount;
+import tn.savebite.user.UserRepository;
+import tn.savebite.store.StoreProfile;
+import tn.savebite.store.StoreRepository;
+import tn.savebite.user.Role;
+
+@SpringBootApplication
+public class SaveBiteApplication implements CommandLineRunner {
+    private final UserRepository users;
+    private final PasswordEncoder passwordEncoder;
+    private final StoreRepository stores;
+
+<span class="fc" id="L21">    public SaveBiteApplication(UserRepository users, PasswordEncoder passwordEncoder, StoreRepository stores) {</span>
+<span class="fc" id="L22">        this.users = users;</span>
+<span class="fc" id="L23">        this.passwordEncoder = passwordEncoder;</span>
+<span class="fc" id="L24">        this.stores = stores;</span>
+<span class="fc" id="L25">    }</span>
+
+    public static void main(String[] args) {
+<span class="nc" id="L28">        SpringApplication.run(SaveBiteApplication.class, args);</span>
+<span class="nc" id="L29">    }</span>
+
+    @Override
+    public void run(String... args) {
+<span class="pc bpc" id="L33" title="3 of 4 branches missed.">        for (UserAccount merchant : users.findAll().stream().filter(user -&gt; user.getRole() == Role.MERCHANT).toList()) {</span>
+<span class="nc" id="L34">            stores.findByOwnerId(merchant.getId()).orElseGet(() -&gt; {</span>
+<span class="nc" id="L35">                StoreProfile store = new StoreProfile();</span>
+<span class="nc" id="L36">                store.setOwner(merchant);</span>
+<span class="nc" id="L37">                store.setBusinessName(merchant.getBusinessName());</span>
+<span class="nc" id="L38">                store.setCity(merchant.getCity());</span>
+<span class="nc" id="L39">                store.setAddress(merchant.getAddress());</span>
+<span class="nc" id="L40">                return stores.save(store);</span>
+            });
+<span class="nc" id="L42">        }</span>
+<span class="fc" id="L43">        String email = System.getenv(&quot;SAVE_BITE_ADMIN_EMAIL&quot;);</span>
+<span class="fc" id="L44">        String password = System.getenv(&quot;SAVE_BITE_ADMIN_PASSWORD&quot;);</span>
+<span class="pc bpc" id="L45" title="3 of 4 branches missed.">        if (StringUtils.hasText(email) &amp;&amp; StringUtils.hasText(password)</span>
+<span class="nc bnc" id="L46" title="All 2 branches missed.">                &amp;&amp; users.findByEmailIgnoreCase(email).isEmpty()) {</span>
+<span class="nc" id="L47">            UserAccount admin = new UserAccount();</span>
+<span class="nc" id="L48">            admin.setName(&quot;Administrateur SaveBite&quot;);</span>
+<span class="nc" id="L49">            admin.setEmail(email.trim().toLowerCase());</span>
+<span class="nc" id="L50">            admin.setPasswordHash(passwordEncoder.encode(password));</span>
+<span class="nc" id="L51">            admin.setRole(Role.ADMIN);</span>
+<span class="nc" id="L52">            users.save(admin);</span>
+        }
+<span class="fc" id="L54">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

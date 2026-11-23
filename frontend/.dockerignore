@@ -1,0 +1,8 @@
+node_modules
+dist
+.angular
+e2e
+qa
+playwright.config.ts
+playwright-report
+test-results
