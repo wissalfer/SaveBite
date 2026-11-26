@@ -7,6 +7,8 @@ import java.time.LocalDateTime;
 import org.junit.jupiter.api.Test;
 
 class BasketSuggestionTest {
+    // Test unitaire de la logique de suggestion de remise.
+    // Vérifie qu'une offre proche de la fin du retrait reçoit une remise plus importante.
     @Test
     void suggestsStrongerDiscountNearPickupEndAndLeavesDecisionToMerchant() {
         PriceSuggestionService service = new PriceSuggestionService();
@@ -19,6 +21,7 @@ class BasketSuggestionTest {
         assertEquals(new BigDecimal("4.00"), suggestion.suggestedPrice());
     }
 
+    // Vérifie qu'un retrait plus éloigné et un petit stock produisent une remise plus modérée.
     @Test
     void usesSmallerDiscountForEarlierPickupAndSmallRemainingStock() {
         PriceSuggestionService service = new PriceSuggestionService();

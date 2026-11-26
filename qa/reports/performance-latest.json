@@ -4,10 +4,10 @@
   "rounds": 10,
   "measuredRequests": 205,
   "successfulResponses": 205,
-  "p50Ms": 15.77,
-  "p95Ms": 33.74,
-  "maxMs": 78.3,
+  "p50Ms": 16.96,
+  "p95Ms": 30.96,
+  "maxMs": 54.3,
   "maxP95Ms": 500,
   "passed": true,
-  "measuredAt": "2026-11-23T13:48:05.225Z"
+  "measuredAt": "2026-11-25T14:31:58.503Z"
 }

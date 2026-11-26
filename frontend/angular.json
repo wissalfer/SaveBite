@@ -88,6 +88,18 @@
             }
           },
           "defaultConfiguration": "development"
+        },
+        "test": {
+          "builder": "@angular/build:unit-test",
+          "options": {
+            "runner": "vitest",
+            "tsConfig": "tsconfig.spec.json",
+            "watch": false,
+            "reporters": [
+              "default",
+              ["json", { "outputFile": "../qa/reports/angular-tests.json" }]
+            ]
+          }
         }
       }
     }

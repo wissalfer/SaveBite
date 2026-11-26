@@ -11,7 +11,7 @@ import org.springframework.stereotype.Service;
 import tn.savebite.user.UserAccount;
 
 @Service
-public class JwtService {
+public final class JwtService {
     private final SecretKey key;
     private final long expirationMs;
 

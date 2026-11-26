@@ -36,6 +36,7 @@
       <plugin>
         <groupId>org.apache.maven.plugins</groupId><artifactId>maven-surefire-plugin</artifactId>
         <configuration>
+          <!-- Regroupe les résultats unitaires et d'intégration dans le dossier QA commun. -->
           <reportsDirectory>${project.basedir}/../qa/reports/backend-tests</reportsDirectory>
         </configuration>
       </plugin>
@@ -44,6 +45,7 @@
         <executions>
           <execution><goals><goal>prepare-agent</goal></goals></execution>
           <execution>
+            <!-- Produit le rapport HTML/XML et impose au moins 70 % de couverture des lignes. -->
             <id>report</id><phase>verify</phase><goals><goal>report</goal></goals>
             <configuration>
               <outputDirectory>${project.basedir}/../qa/reports/jacoco</outputDirectory>
@@ -63,6 +65,22 @@
             </configuration>
           </execution>
         </executions>
+      </plugin>
+      <plugin>
+        <groupId>org.owasp</groupId>
+        <artifactId>dependency-check-maven</artifactId>
+        <version>13.0.0</version>
+        <configuration>
+          <outputDirectory>${project.basedir}/../qa/reports/dependency-check</outputDirectory>
+        </configuration>
+      </plugin>
+      <plugin>
+        <groupId>com.github.spotbugs</groupId>
+        <artifactId>spotbugs-maven-plugin</artifactId>
+        <version>4.8.6.6</version>
+        <configuration>
+          <excludeFilterFile>${project.basedir}/spotbugs-exclude.xml</excludeFilterFile>
+        </configuration>
       </plugin>
     </plugins>
   </build>

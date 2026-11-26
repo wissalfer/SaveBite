@@ -1,0 +1,53 @@
+<FindBugsFilter>
+    <!-- Les références JPA sont internes; les contrôleurs sérialisent des DTO, pas ces entités. -->
+    <Match>
+        <Class name="tn.savebite.audit.AuditLog"/>
+        <Method name="getActor"/>
+        <Bug pattern="EI_EXPOSE_REP"/>
+    </Match>
+    <Match>
+        <Class name="tn.savebite.audit.AuditLog"/>
+        <Method name="setActor"/>
+        <Bug pattern="EI_EXPOSE_REP2"/>
+    </Match>
+    <Match>
+        <Class name="tn.savebite.basket.Basket"/>
+        <Method name="getMerchant"/>
+        <Bug pattern="EI_EXPOSE_REP"/>
+    </Match>
+    <Match>
+        <Class name="tn.savebite.basket.Basket"/>
+        <Method name="setMerchant"/>
+        <Bug pattern="EI_EXPOSE_REP2"/>
+    </Match>
+    <Match>
+        <Class name="tn.savebite.reservation.Reservation"/>
+        <Method name="getBasket"/>
+        <Bug pattern="EI_EXPOSE_REP"/>
+    </Match>
+    <Match>
+        <Class name="tn.savebite.reservation.Reservation"/>
+        <Method name="setBasket"/>
+        <Bug pattern="EI_EXPOSE_REP2"/>
+    </Match>
+    <Match>
+        <Class name="tn.savebite.reservation.Reservation"/>
+        <Method name="getCustomer"/>
+        <Bug pattern="EI_EXPOSE_REP"/>
+    </Match>
+    <Match>
+        <Class name="tn.savebite.reservation.Reservation"/>
+        <Method name="setCustomer"/>
+        <Bug pattern="EI_EXPOSE_REP2"/>
+    </Match>
+    <Match>
+        <Class name="tn.savebite.store.StoreProfile"/>
+        <Method name="getOwner"/>
+        <Bug pattern="EI_EXPOSE_REP"/>
+    </Match>
+    <Match>
+        <Class name="tn.savebite.store.StoreProfile"/>
+        <Method name="setOwner"/>
+        <Bug pattern="EI_EXPOSE_REP2"/>
+    </Match>
+</FindBugsFilter>

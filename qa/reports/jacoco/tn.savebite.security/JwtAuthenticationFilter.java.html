@@ -38,9 +38,9 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 <span class="fc" id="L38">                    authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));</span>
 <span class="fc" id="L39">                    SecurityContextHolder.getContext().setAuthentication(authentication);</span>
                 }
-<span class="nc" id="L41">            } catch (io.jsonwebtoken.JwtException | org.springframework.security.core.userdetails.UsernameNotFoundException ignored) {</span>
+<span class="pc" id="L41">            } catch (io.jsonwebtoken.JwtException | org.springframework.security.core.userdetails.UsernameNotFoundException ignored) {</span>
 <span class="nc" id="L42">                SecurityContextHolder.clearContext();</span>
-<span class="fc" id="L43">            }</span>
+            }
         }
 <span class="fc" id="L45">        chain.doFilter(request, response);</span>
 <span class="fc" id="L46">    }</span>

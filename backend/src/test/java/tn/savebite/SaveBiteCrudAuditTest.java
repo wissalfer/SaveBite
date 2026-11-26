@@ -51,6 +51,7 @@ class SaveBiteCrudAuditTest {
     @Autowired private BasketRepository baskets;
     @Autowired private PasswordEncoder passwordEncoder;
 
+    // Couvre les fiches commerce, le CRUD des paniers, les droits, la pagination et l'audit.
     @Test
     void storeAndBasketCrudIsPagedAndAudited() throws Exception {
         String merchantEmail = email("merchant");
@@ -74,6 +75,7 @@ class SaveBiteCrudAuditTest {
             basketIds[index] = publishBasket(merchantToken, "QA panier " + index).get("id").asLong();
         }
 
+        // Prépare 1 000 offres pour vérifier le filtrage et les métadonnées de pagination.
         UserAccount merchant = users.findByEmailIgnoreCase(merchantEmail).orElseThrow();
         List<Basket> highVolumeFixtures = new ArrayList<>(1000);
         LocalDateTime pickupStart = LocalDateTime.now().plusHours(4).withSecond(0).withNano(0);
@@ -103,6 +105,7 @@ class SaveBiteCrudAuditTest {
         assertEquals("20", highVolumePage.getResponse().getHeader("X-Total-Pages"));
         assertEquals(50, mapper.readTree(highVolumePage.getResponse().getContentAsString()).size());
 
+        // Vérifie qu'une recherche ordinaire renvoie les pages et le nombre total attendus.
         MvcResult firstPage = mvc.perform(get("/api/baskets")
                         .param("city", "Tunis")
                         .param("category", "Boulangerie")
@@ -130,6 +133,7 @@ class SaveBiteCrudAuditTest {
                         .content(json(updatedBasket)))
                 .andExpect(status().isOk());
 
+        // Un compte qui possède encore des paniers ne peut pas être supprimé.
         String adminToken = adminToken();
         mvc.perform(delete("/api/admin/users/{id}", userId(merchantEmail))
                         .header("Authorization", bearer(adminToken)))
@@ -161,6 +165,7 @@ class SaveBiteCrudAuditTest {
                 .andExpect(status().isForbidden());
     }
 
+    // Couvre le cycle de vie d'un compte admin, la validation des dates et la conservation de l'audit.
     @Test
     void adminCanManageAccountsAndRejectsInvalidDateRanges() throws Exception {
         String adminToken = adminToken();
@@ -184,6 +189,7 @@ class SaveBiteCrudAuditTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(json(Map.of("name", "Compte renommé"))))
                 .andExpect(status().isOk());
+        // La suspension bloque la connexion; la réactivation la rend de nouveau possible.
         mvc.perform(put("/api/admin/users/{id}/suspension", accountId)
                         .param("suspended", "true")
                         .header("Authorization", bearer(adminToken)))
@@ -204,6 +210,7 @@ class SaveBiteCrudAuditTest {
                         .header("Authorization", bearer(adminToken)))
                 .andExpect(status().isNoContent());
 
+        // Une période inversée doit être rejetée; les événements d'audit restent consultables.
         LocalDate today = LocalDate.now();
         mvc.perform(get("/api/admin/dashboard")
                         .param("from", today.plusDays(1).toString())

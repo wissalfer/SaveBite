@@ -1,0 +1,31 @@
+env:
+  contexts:
+    - name: SaveBite-local
+      urls:
+        - http://localhost:4200
+      includePaths:
+        - 'http://localhost:4200/.*'
+  parameters:
+    failOnError: true
+    failOnWarning: false
+    progressToStdout: true
+
+jobs:
+  - type: spider
+    parameters:
+      context: SaveBite-local
+      maxDuration: 2
+      maxDepth: 5
+      maxChildren: 100
+
+  - type: passiveScan-wait
+    parameters:
+      maxDuration: 2
+
+  - type: report
+    parameters:
+      template: risk-confidence-html
+      reportDir: reports
+      reportFile: zap-baseline.html
+      reportTitle: SaveBite ZAP Baseline
+      reportDescription: 'Spider et analyse passive uniquement; aucun active scan.'

@@ -30,8 +30,10 @@ class SaveBiteFlowTest {
     @Autowired private MockMvc mvc;
     @Autowired private ObjectMapper mapper;
 
+    // Le contexte Spring est testé avec H2 : aucune donnée de la base Docker n'est modifiée.
     @Test
     void customerCanReserveOnceAndMerchantCanConfirmPickup() throws Exception {
+        // Crée les trois rôles nécessaires au scénario : commerçant et deux clients.
         String merchantToken = register("merchant@savebite.test", "MERCHANT", "Boulangerie Test").token();
         String firstCustomerToken = register("client1@savebite.test", "CUSTOMER", null).token();
         String secondCustomerToken = register("client2@savebite.test", "CUSTOMER", null).token();
@@ -54,6 +56,7 @@ class SaveBiteFlowTest {
                 .andReturn();
         long basketId = mapper.readTree(published.getResponse().getContentAsString()).get("id").asLong();
 
+        // Le premier client réserve le seul panier; le second doit être refusé.
         MvcResult reserved = mvc.perform(post("/api/baskets/{id}/reservations", basketId)
                         .header("Authorization", bearer(firstCustomerToken)))
                 .andExpect(status().isCreated())
@@ -67,6 +70,7 @@ class SaveBiteFlowTest {
         mvc.perform(get("/api/merchant/baskets").header("Authorization", bearer(firstCustomerToken)))
                 .andExpect(status().isForbidden());
 
+        // Une annulation avant le retrait restitue le stock disponible.
         mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete(
                         "/api/reservations/{id}", reservationId)
                         .header("Authorization", bearer(firstCustomerToken)))
@@ -77,6 +81,7 @@ class SaveBiteFlowTest {
         assertEquals(1, mapper.readTree(available.getResponse().getContentAsString())
                 .get(0).get("availableQuantity").asInt());
 
+        // Le client réserve de nouveau; le commerçant confirme avec le code de retrait.
         MvcResult renewed = mvc.perform(post("/api/baskets/{id}/reservations", basketId)
                         .header("Authorization", bearer(firstCustomerToken)))
                 .andExpect(status().isCreated())

@@ -9,7 +9,10 @@ const rounds = Number(process.env.ROUNDS ?? 10);
 const maxP95Ms = Number(process.env.MAX_P95_MS ?? 500);
 const durations = [];
 const statuses = [];
+// envoie des requêtes à la liste des paniers avec 20 requêtes simultanées;
+//  le seuil est un p95 inférieur à 500 ms.
 
+// Mesure une requête publique de recherche des paniers et conserve son statut HTTP.
 async function request() {
   const start = performance.now();
   const response = await fetch(new URL('/api/baskets?page=0&size=12', baseUrl));
@@ -18,12 +21,15 @@ async function request() {
   statuses.push(response.status);
 }
 
+// Ajoute 5 requêtes de démarrage; elles restent incluses dans les statistiques du rapport.
 for (let warmup = 0; warmup < 5; warmup += 1) await request();
+// Exécute 20 requêtes simultanées pendant 10 séries par défaut.
 for (let round = 0; round < rounds; round += 1) {
   await Promise.all(Array.from({ length: concurrency }, request));
 }
 
 const sorted = [...durations].sort((a, b) => a - b);
+// Le percentile est calculé sur les durées triées, avec l'index supérieur correspondant.
 const percentile = (value) => sorted[Math.ceil(value * sorted.length) - 1];
 const report = {
   baseUrl,
@@ -39,6 +45,7 @@ const report = {
   measuredAt: new Date().toISOString(),
 };
 
+// Le script échoue si une réponse n'est pas HTTP 200 ou si le p95 atteint le seuil.
 console.log(JSON.stringify(report, null, 2));
 const reportPath = process.env.REPORT_PATH
   ? resolve(process.env.REPORT_PATH)

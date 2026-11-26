@@ -7,5 +7,6 @@
 **/out-tsc/
 *.log
 /qa/reports/backend-tests/
+/qa/reports/index.html
 /qa/reports/playwright-results.json
 /qa/reports/spotbugs.xml
