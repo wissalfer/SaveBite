@@ -120,7 +120,7 @@ jobs:
           load: true
           tags: savebite-frontend:${{ github.sha }}
       - name: Scan API image
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: savebite-api:${{ github.sha }}
           format: sarif
@@ -128,7 +128,7 @@ jobs:
           severity: CRITICAL,HIGH
           exit-code: '1'
       - name: Scan frontend image
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: savebite-frontend:${{ github.sha }}
           format: sarif
