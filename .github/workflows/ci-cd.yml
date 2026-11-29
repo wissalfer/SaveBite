@@ -1,0 +1,234 @@
+name: SaveBite CI/CD
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: savebite-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend tests and quality
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+          cache-dependency-path: backend/pom.xml
+      - name: Verify tests and JaCoCo 70% gate
+        working-directory: backend
+        run: mvn -B verify
+      - name: SpotBugs
+        working-directory: backend
+        run: mvn -B com.github.spotbugs:spotbugs-maven-plugin:4.8.6.6:check
+      - name: OWASP Dependency-Check
+        working-directory: backend
+        env:
+          NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
+        run: mvn -B org.owasp:dependency-check-maven:13.0.0:check -DnvdApiKey="$NVD_API_KEY" -DfailBuildOnCVSS=9
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: backend-reports
+          path: |
+            qa/reports/backend-tests/
+            qa/reports/jacoco/
+            qa/reports/dependency-check/
+            backend/target/spotbugsXml.xml
+          if-no-files-found: warn
+
+  frontend:
+    name: Frontend tests, build and E2E
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+        working-directory: frontend
+      - name: Dependency audit
+        working-directory: frontend
+        run: npm audit --audit-level=high --json > ../qa/reports/npm-audit.json
+      - name: Unit tests
+        working-directory: frontend
+        run: npm test
+      - name: Production build
+        working-directory: frontend
+        run: npm run build
+      - name: Install browsers
+        working-directory: frontend
+        run: npx playwright install --with-deps chromium firefox
+      - name: End-to-end tests
+        working-directory: frontend
+        run: npm run test:e2e
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: frontend-reports
+          path: |
+            qa/reports/angular-tests.json
+            qa/reports/npm-audit.json
+            qa/reports/playwright-results.json
+            frontend/test-results/
+            frontend/playwright-report/
+          if-no-files-found: warn
+
+  secret-scan:
+    name: Secret detection
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  docker-security:
+    name: Build and scan container images
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+      security-events: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: Build API image
+        uses: docker/build-push-action@v6
+        with:
+          context: backend
+          load: true
+          tags: savebite-api:${{ github.sha }}
+      - name: Build frontend image
+        uses: docker/build-push-action@v6
+        with:
+          context: frontend
+          load: true
+          tags: savebite-frontend:${{ github.sha }}
+      - name: Scan API image
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: savebite-api:${{ github.sha }}
+          format: sarif
+          output: trivy-api.sarif
+          severity: CRITICAL,HIGH
+          exit-code: '1'
+      - name: Scan frontend image
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: savebite-frontend:${{ github.sha }}
+          format: sarif
+          output: trivy-frontend.sarif
+          severity: CRITICAL,HIGH
+          exit-code: '1'
+      - name: Upload image scan reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: image-security-reports
+          path: '*.sarif'
+
+  kubernetes-smoke:
+    name: Validate manifests and start ephemeral cluster
+    runs-on: ubuntu-latest
+    needs: [backend, frontend, secret-scan, docker-security]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: helm/kind-action@v1
+        with:
+          cluster_name: savebite-ci
+      - uses: azure/setup-kubectl@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: Build CI images
+        run: |
+          docker build -t savebite-api:ci-${GITHUB_SHA} ./backend
+          docker build -t savebite-frontend:ci-${GITHUB_SHA} ./frontend
+          kind load docker-image savebite-api:ci-${GITHUB_SHA} --name savebite-ci
+          kind load docker-image savebite-frontend:ci-${GITHUB_SHA} --name savebite-ci
+      - name: Validate and deploy
+        env:
+          API_IMAGE: savebite-api:ci-${{ github.sha }}
+          FRONTEND_IMAGE: savebite-frontend:ci-${{ github.sha }}
+          POSTGRES_PASSWORD: ci-postgres-password
+          JWT_SECRET: ci-jwt-secret-for-tests-only-minimum-32-bytes
+        run: |
+          kubectl create namespace savebite --dry-run=client -o yaml | kubectl apply -f -
+          kubectl -n savebite create secret generic savebite-secrets --from-literal=postgres-password="$POSTGRES_PASSWORD" --from-literal=jwt-secret="$JWT_SECRET" --from-literal=grafana-password=ci-grafana-password
+          kubectl apply -f monitoring/prometheus/config.yaml
+          kubectl -n savebite create configmap grafana-datasources --from-file=monitoring/grafana/provisioning/datasources/datasource.yaml
+          kubectl -n savebite create configmap grafana-dashboard-provider --from-file=monitoring/grafana/provisioning/dashboards/dashboard.yaml
+          kubectl -n savebite create configmap grafana-dashboard --from-file=savebite.json=monitoring/grafana/dashboard.json
+          kubectl apply --dry-run=server -f k8s/savebite.yaml
+          kubectl apply -f k8s/savebite.yaml
+          kubectl -n savebite set image deployment/savebite-api api="$API_IMAGE"
+          kubectl -n savebite set image deployment/savebite-frontend frontend="$FRONTEND_IMAGE"
+          kubectl -n savebite rollout status statefulset/postgres --timeout=180s
+          kubectl -n savebite rollout status deployment/savebite-api --timeout=240s
+          kubectl -n savebite rollout status deployment/savebite-frontend --timeout=180s
+          kubectl -n savebite port-forward service/api 18080:8080 > /tmp/savebite-port-forward.log 2>&1 &
+          kubectl -n savebite port-forward service/savebite-frontend 14200:80 > /tmp/savebite-web-forward.log 2>&1 &
+          kubectl -n savebite port-forward service/prometheus 19090:9090 > /tmp/savebite-prometheus-forward.log 2>&1 &
+          for i in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:18080/actuator/health/readiness > /dev/null && curl --fail --silent http://127.0.0.1:14200/ > /dev/null; then break; fi
+            sleep 2
+          done
+          curl --fail --silent http://127.0.0.1:18080/actuator/health/readiness
+          curl --fail --silent http://127.0.0.1:14200/ > /dev/null
+          for i in $(seq 1 30); do
+            targets=$(curl --fail --silent http://127.0.0.1:19090/api/v1/targets?state=active || true)
+            if echo "$targets" | jq -e '[.data.activeTargets[] | select(.labels.job == "savebite-api" and .health == "up")] | length > 0' > /dev/null && echo "$targets" | jq -e '[.data.activeTargets[] | select(.labels.job == "postgresql" and .health == "up")] | length > 0' > /dev/null; then exit 0; fi
+            sleep 2
+          done
+          cat /tmp/savebite-port-forward.log
+          cat /tmp/savebite-web-forward.log
+          cat /tmp/savebite-prometheus-forward.log
+          curl --fail --silent http://127.0.0.1:19090/api/v1/targets?state=active | jq .
+          kubectl -n savebite logs deployment/savebite-api --all-containers=true
+          exit 1
+
+  publish:
+    name: Publish versioned images to GHCR
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    needs: [backend, frontend, secret-scan, docker-security, kubernetes-smoke]
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Publish API
+        uses: docker/build-push-action@v6
+        with:
+          context: backend
+          push: true
+          tags: |
+            ghcr.io/${{ github.repository_owner }}/savebite-api:sha-${{ github.sha }}
+            ghcr.io/${{ github.repository_owner }}/savebite-api:latest
+      - name: Publish frontend
+        uses: docker/build-push-action@v6
+        with:
+          context: frontend
+          push: true
+          tags: |
+            ghcr.io/${{ github.repository_owner }}/savebite-frontend:sha-${{ github.sha }}
+            ghcr.io/${{ github.repository_owner }}/savebite-frontend:latest

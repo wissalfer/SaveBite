@@ -1,0 +1,10 @@
+apiVersion: 1
+providers:
+  - name: SaveBite
+    orgId: 1
+    folder: SaveBite
+    type: file
+    disableDeletion: true
+    editable: true
+    options:
+      path: /var/lib/grafana/dashboards

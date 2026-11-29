@@ -1,5 +1,7 @@
 # SaveBite
 
+> Déploiement Kubernetes local, CI/CD, Prometheus, Grafana, sauvegarde et rollback : voir [DEVOPS.md](./DEVOPS.md).
+
 SaveBite rapproche les commerces ayant des invendus alimentaires des clients qui souhaitent les acheter à prix réduit. Le paiement a lieu au commerce lors du retrait. Le commerçant contrôle toujours le prix final : la suggestion de remise est indicative et calculée à partir du prix habituel, du stock restant et du temps avant la fermeture du retrait.
 
 ## Fonctionnalités du MVP
